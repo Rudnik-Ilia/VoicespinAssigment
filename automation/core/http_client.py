@@ -42,7 +42,8 @@ class HttpClient(BaseHttpClient):
                 ignore_exceptions=(requests.RequestException,),
             )
         except polling2.TimeoutException:
-            pytest.fail(f"{method} {self.base_url}{path}: condition not met within {timeout}s; last response: {self._describe_last()}")
+            message = f"{method} {self.base_url}{path}: condition not met within {timeout}s; last response: {self._describe_last()}"
+            raise pytest.fail.Exception(message, pytrace=False) from None
         return self
 
     def _send(self, method: str, path: str, **kwargs: Any) -> requests.Response:

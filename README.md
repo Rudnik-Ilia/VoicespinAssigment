@@ -22,13 +22,15 @@ There is no backend server in this repo. Tests run offline against an HTTP mock,
 Requires Python 3.11+. Tests run from `automation/`; the SQL check runs from the repo root.
 
 ```bash
+python3 -m venv .venv                            # once, from the repo root
+source .venv/bin/activate                        # Windows: .venv\Scripts\activate
 cd automation
 pip install -r requirements.txt
 pytest -m mock -v                                # offline, no network
 BASE_URL=<service-url> pytest -m live -v         # real service
 pytest -m live -v                                # without BASE_URL: all tests skipped, not failed
 cd ..
-python answers/task3_check.py                    # runs Task 3 SQL on in-memory sqlite, exits non-zero on mismatch
+python3 answers/task3_check.py                   # runs Task 3 SQL on in-memory sqlite, exits non-zero on mismatch
 ```
 
 Environment variables:

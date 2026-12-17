@@ -13,6 +13,8 @@ pytestmark: list[pytest.MarkDecorator] = [pytest.mark.negative]
 
 def test_create_call_duplicate_external_id_returns_conflict(calls_client: CallsClient, call_payload: dict[str, Any], created_call_id: str) -> None:
     calls_client.create_call(call_payload).validate_status_code(HTTPStatus.CONFLICT)
+    first_call = calls_client.get_call(created_call_id).validate_status_code(HTTPStatus.OK)
+    first_call.validate_call_status("CREATED").validate_json_field("id", created_call_id)
 
 
 @pytest.mark.parametrize(
@@ -35,6 +37,7 @@ def test_send_event_non_positive_duration_returns_bad_request(
 ) -> None:
     payload = EventPayload.builder().add_event_id(random_id("event")).add_type("CALL_COMPLETED").add_duration_sec(duration_sec).create()
     calls_client.send_event(created_call_id, payload).validate_status_code(HTTPStatus.BAD_REQUEST)
+    calls_client.get_call(created_call_id).validate_status_code(HTTPStatus.OK).validate_call_status("CREATED")
 
 
 def test_get_call_unknown_id_returns_not_found(calls_client: CallsClient, random_id: Callable[..., str]) -> None:
@@ -45,3 +48,4 @@ def test_send_event_same_event_id_twice_returns_duplicate(calls_client: CallsCli
     payload = EventPayload.builder().add_event_id(random_id("event")).add_type("CALL_COMPLETED").add_duration_sec(65).create()
     calls_client.send_event(created_call_id, payload).validate_status_code(HTTPStatus.ACCEPTED)
     calls_client.send_event(created_call_id, payload).validate_duplicate()
+    calls_client.wait_for_status(created_call_id, "COMPLETED").validate_call_status("COMPLETED")

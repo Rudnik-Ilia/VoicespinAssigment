@@ -112,7 +112,7 @@ DoD:
 
 ### Task 5 — Critical AI use (15 min) — HUMAN ONLY
 Agent must NOT write the content. Agent may only create `answers/task5_ai.txt` with empty headings:
-Prompt / AI main proposal (verbatim) / 2 assumptions-limitations-problems found / ≥ 1 improvement made.
+Prompt / the solution or main proposal received from the AI / 2 assumptions-limitations-problems found / ≥ 1 improvement made.
 Topic of the prompt: automated test for duplicate event delivery in an MQ-based system.
 
 ### Task 6 — CI/CD & performance (10 min)
