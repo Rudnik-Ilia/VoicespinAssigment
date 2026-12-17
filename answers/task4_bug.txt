@@ -57,6 +57,14 @@ because at-least-once delivery is normal for most brokers. The durable fix is an
 INSERT ... ON CONFLICT DO NOTHING (or equivalent), so a redelivered message becomes a no-op.
 
 
+2. Two possible causes
+
+These are hypotheses, not facts proven by the logs. Cause one: the publisher retried after a timeout while the broker had already accepted
+attempt 1, so the message was delivered twice and the consumer, which is not idempotent, inserted both copies (H1).
+Cause two: the database has no UNIQUE(call_id, event_id) constraint, so nothing rejected the second insert (H2).
+H3 (a check-then-insert race in the consumer) is a variant of cause one. See the Hypotheses section above for how to verify each one.
+
+
 3. How to reproduce and test automatically
 
 The API-level idempotency test (send the same eventId twice, expect 200 duplicate=true) does not catch this bug. Here the API received the

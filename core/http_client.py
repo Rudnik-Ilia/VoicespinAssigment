@@ -32,6 +32,7 @@ class HttpClient(BaseHttpClient):
         step: float,
         **kwargs: Any,
     ) -> Self:
+        self.response = None
         try:
             polling2.poll(
                 lambda: self._send(method, path, **kwargs),

@@ -15,8 +15,10 @@ Stage 2, job "live". It depends on the mock job (needs: mock), so we do not spen
 It runs pytest -m live against a real service with a 15 minute timeout. It only runs when two conditions are true. First, the repository
 variable BASE_URL is set; without it the job is skipped instead of failing. Second, the event is not a pull request from a fork, because fork
 PRs must never get access to environment secrets. The job is bound to the GitHub environment "staging", which is where protection rules and
-secrets live. Configuration comes from there: BASE_URL and REQUEST_TIMEOUT_SEC from environment or repository variables (timeout defaults
-to 5 seconds), and API_TOKEN from secrets. Its report is reports/junit-live.xml, uploaded as the artifact "junit-live", also with always().
+secrets live. BASE_URL must be a repository (or organization) variable: the job-level if is evaluated before the staging environment
+applies, so a BASE_URL set only in the environment would leave the job skipped. REQUEST_TIMEOUT_SEC may come from environment or repository
+variables (default 5 seconds), and API_TOKEN comes from secrets.
+Its report is reports/junit-live.xml, uploaded as the artifact "junit-live", also with always().
 
 Assumption about API_TOKEN: authentication is not part of the API contract in SPEC, and the current test client does not send this token.
 It is wired into the job only so a real staging endpoint that needs auth can be supported without changing the pipeline. Today it is unused.

@@ -6,13 +6,27 @@ from typing import Any, Callable
 import pytest
 
 from business.calls_client import CallsClient
-from business.payloads import EventPayload
+from business.payloads import CallPayload, EventPayload
 
 pytestmark: list[pytest.MarkDecorator] = [pytest.mark.negative]
 
 
 def test_create_call_duplicate_external_id_returns_conflict(calls_client: CallsClient, call_payload: dict[str, Any], created_call_id: str) -> None:
     calls_client.create_call(call_payload).validate_status_code(HTTPStatus.CONFLICT)
+
+
+@pytest.mark.parametrize(
+    "payload_builder",
+    [
+        lambda make_id: CallPayload.builder().add_customer_id(make_id("customer")).create(),
+        lambda make_id: CallPayload.builder().add_external_id(make_id("ext")).create(),
+    ],
+    ids=["missing_external_id", "missing_customer_id"],
+)
+def test_create_call_missing_required_field_returns_bad_request(
+    calls_client: CallsClient, random_id: Callable[..., str], payload_builder: Callable[[Callable[..., str]], dict[str, Any]]
+) -> None:
+    calls_client.create_call(payload_builder(random_id)).validate_status_code(HTTPStatus.BAD_REQUEST)
 
 
 @pytest.mark.parametrize("duration_sec", [0, -1], ids=["zero", "negative"])
