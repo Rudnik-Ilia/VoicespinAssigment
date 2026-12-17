@@ -1,0 +1,55 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mock:
+    name: mock tests (offline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: pytest -m mock -v --junitxml=reports/junit-mock.xml
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-mock
+          path: reports/junit-mock.xml
+
+  live:
+    name: live tests (staging)
+    needs: mock
+    if: ${{ vars.BASE_URL != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging
+    env:
+      BASE_URL: ${{ vars.BASE_URL }}
+      REQUEST_TIMEOUT_SEC: ${{ vars.REQUEST_TIMEOUT_SEC || '5' }}
+      API_TOKEN: ${{ secrets.API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: pytest -m live -v --junitxml=reports/junit-live.xml
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-live
+          path: reports/junit-live.xml

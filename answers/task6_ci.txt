@@ -1,0 +1,81 @@
+Task 6. CI/CD and performance
+
+Part 1. CI pipeline
+
+The pipeline is a GitHub Actions workflow in .github/workflows/tests.yml. It runs on every pull request, on every push to main, and can be
+started by hand with workflow_dispatch. A concurrency group per git ref cancels the older run when a new commit lands, so reviewers only see
+results for the latest code and runners are not wasted.
+
+Stage 1, job "mock". It runs pytest -m mock on ubuntu-latest with Python 3.11 and pip caching, with a 10 minute timeout. These tests are fully
+offline: the HTTP layer is mocked with the responses library, so no environment, URL or secret is needed. This is the gate for every PR,
+including PRs from forks. It writes reports/junit-mock.xml with --junitxml and uploads it as the artifact "junit-mock". The upload step uses
+if: always(), so the report is kept even when tests fail, which is exactly when it is needed.
+
+Stage 2, job "live". It depends on the mock job (needs: mock), so we do not spend time on staging when the cheap layer is already red.
+It runs pytest -m live against a real service with a 15 minute timeout. It only runs when two conditions are true. First, the repository
+variable BASE_URL is set; without it the job is skipped instead of failing. Second, the event is not a pull request from a fork, because fork
+PRs must never get access to environment secrets. The job is bound to the GitHub environment "staging", which is where protection rules and
+secrets live. Configuration comes from there: BASE_URL and REQUEST_TIMEOUT_SEC from environment or repository variables (timeout defaults
+to 5 seconds), and API_TOKEN from secrets. Its report is reports/junit-live.xml, uploaded as the artifact "junit-live", also with always().
+
+Assumption about API_TOKEN: authentication is not part of the API contract in SPEC, and the current test client does not send this token.
+It is wired into the job only so a real staging endpoint that needs auth can be supported without changing the pipeline. Today it is unused.
+
+Safety net in the code: conftest.py reads BASE_URL from the environment and skips live tests cleanly when it is unset, so running
+pytest -m live locally or in a misconfigured job gives "skipped", not a false failure. The URL is never hardcoded.
+
+Reporting: JUnit XML artifacts for both stages. GitHub and most CI dashboards parse this format for per-test results and history.
+An HTML report could be added with pytest-html; I left it out on purpose to keep dependencies minimal, it is a one-line change if wanted.
+
+Part 2. Load test plan for 100 concurrent users
+
+Tool: Locust. The test stack is already Python with requests, so we can reuse the same payload builders and the same knowledge of the
+contract, and the team does not have to maintain a second language. Locust handles 100 users from a single worker easily, supports
+custom metrics (we need time to COMPLETED, which is not a plain request latency), and can run headless in CI with CSV output.
+k6 would also work and is lighter per user, but the reuse argument wins at this scale.
+
+Scenario per virtual user, one full call lifecycle per iteration. Step one: POST /api/v1/calls with a uuid4 externalId, expect 201.
+Step two: POST /api/v1/calls/{id}/events with a uuid4 eventId, type CALL_COMPLETED and a positive durationSec, expect 202.
+Step three: poll GET /api/v1/calls/{id} every 200 ms until status is COMPLETED or 10 seconds pass, and record the time from the 202 to the
+first COMPLETED as a custom metric. A small share of iterations (about 5 percent) resends the same eventId to load the idempotency path
+and expect 200 with duplicate true. Think time between iterations is 1 to 2 seconds, and each iteration also waits for COMPLETED, so 100
+users give well under 100 lifecycles per second; the exact target RPS is an assumption until product gives real traffic numbers.
+
+Load profile: ramp up from 0 to 100 users over 2 minutes (spawn rate about 1 user per second), so we can see where latency starts to bend
+instead of hitting the system with a wall of connections. Then steady state for 15 minutes at 100 users, long enough to reveal queue
+backlog growth, connection pool exhaustion and memory leaks that a 1 minute burst hides. Then 1 minute ramp down and a short drain period
+in which we keep watching the queue until it is empty.
+
+Where and when: against staging only, never against mocks (a mock measures nothing) and never on every PR. A 20 minute run with real
+traffic is too slow for the PR loop, needs a stable dedicated environment to give comparable numbers, and parallel PR runs would load the
+same staging and corrupt each other's results. It runs nightly and as a mandatory pre-release gate, plus on demand via workflow_dispatch
+after changes to the consumer, the queue or the DB schema. Staging must be sized close to production, otherwise thresholds are only
+useful for trend comparison between runs, not as absolute numbers.
+
+Metrics and pass/fail thresholds. Only the 3 second completion rule and the exactly-once rule come from the contract. All other numbers
+are my assumptions as a starting baseline and should be tuned after the first few nightly runs.
+
+Time to COMPLETED (contract): p99 must be at most 3 seconds, and zero calls may stay not COMPLETED after the 10 second polling limit.
+This is the main business risk under load, because the consumer and the queue are the parts that degrade first.
+
+Duplicate rows (contract, exactly once): after the run, execute Q1 from answers/task3.sql (GROUP BY call_id, event_id HAVING COUNT(*) > 1)
+on the staging DB, scoped to the run's time window. Pass is zero rows. Under load, publisher timeouts and retries become more frequent, so
+this is where the ev-7 bug from Task 4 is most likely to show up. Q2 (COMPLETED without CALL_COMPLETED event) should also return zero.
+
+Latency per endpoint (assumption): p95 under 300 ms and p99 under 800 ms for POST calls, POST events and GET call, measured separately per
+endpoint, because an average across endpoints hides a slow write path behind fast reads.
+
+Error rate (assumption): below 0.1 percent of requests with unexpected status codes or timeouts. Any 5xx count is reported individually.
+Expected 200 duplicate responses are not errors; an unexpected 409 on a fresh uuid4 externalId is.
+
+Throughput (assumption): sustained requests per second must stay flat during the steady state. A drop of more than 10 percent while users
+stay at 100 means the system is saturating even if latency thresholds still pass.
+
+Queue lag (assumption): consumer lag or queue depth must stay bounded and return to zero within 30 seconds after the ramp down. Lag that
+grows steadily during the steady state is a fail even if time to COMPLETED is still under 3 seconds, because it will break later.
+
+Resource usage (assumption): API and consumer CPU below 70 percent average, memory flat with no upward trend over the 15 minutes, DB
+connection pool usage below 80 percent with no connection wait timeouts. These come from the monitoring stack, not from Locust.
+
+Results: Locust CSV stats and the HTML report are kept as artifacts per run, together with the Q1 and Q2 output, so nightly runs can be
+compared over time and a regression can be tied to the commit that introduced it.
