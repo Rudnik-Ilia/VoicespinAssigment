@@ -20,6 +20,8 @@ There is no backend server in this repo. Tests run offline against an HTTP mock,
 ## Run
 
 Requires Python 3.11+. Tests run from `automation/`; the SQL check runs from the repo root.
+Run `pytest` only from `automation/`: its `pytest.ini` registers the markers and sets `--strict-markers`.
+Run from the repo root, pytest does not load that file and shows `PytestUnknownMarkWarning`.
 
 ```bash
 python3 -m venv .venv                            # once, from the repo root
