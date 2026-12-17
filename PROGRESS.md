@@ -6,7 +6,7 @@
 - [x] 2c. `tests/test_negative/` — 409, 400 durationSec, 404, duplicate event
 - [x] 2d. Mock layer in `mock/` (responses) + `pytest -m mock` green, `pytest -m live` skips without BASE_URL
 - [x] 1. `answers/task1_test_plan.txt`
-- [ ] 3. `answers/task3.sql`, `task3_sql.txt`, `task3_check.py` verified on sqlite
+- [x] 3. `answers/task3.sql`, `task3_sql.txt`, `task3_check.py` verified on sqlite
 - [ ] 4. `answers/task4_bug.txt`
 - [ ] 6. `answers/task6_ci.txt` + CI workflow file
 - [ ] 5. (HUMAN) `answers/task5_ai.txt` — agent creates headings only
@@ -21,3 +21,4 @@
 - task2c: tests/test_negative/ — 409 duplicate externalId, 400 durationSec (0, -1), 404 unknown call, duplicate eventId → 200 duplicate=true; added CallsClient.validate_duplicate + folder conftest (call_payload, created_call_id). Verified vs scratch fake (pass) and a broken fake (each test fails with clear message). Open: exactly-once storage not observable via API (real service / SQL only); mock wiring is 2d.
 - task2d: mock/calls_api.py — stateful `responses` fake (400/409/404, duplicate event → 200, COMPLETED 0.5s after event via monotonic clock); calls_client fixture parametrized mock/live with per-param markers (module pytestmark keeps smoke/negative only). `-m mock` 7 passed offline, `-m live` 7 skipped; slow-mock check fails with clear poll message. Open: README "Mocked vs requires real service" is task 8.
 - task1: 5 scenarios (lifecycle+async High, 400 Medium, 409 High, idempotency High, 404 Low) + Top 3 for CI + assumptions. Open: event to unknown call → 404 is an assumption (not in contract), to list in README.
+- task3: task3.sql (schema+sample data, Q1 GROUP BY/HAVING, Q2 NOT EXISTS), task3_check.py verified on in-memory sqlite (Q1 (101, ev-7, 2), Q2 102; fails non-zero on mismatch), task3_sql.txt with fault causes per query. Open: schema intentionally lacks UNIQUE(call_id, event_id) to reproduce sample duplicates.

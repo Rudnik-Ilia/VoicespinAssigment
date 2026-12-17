@@ -1,0 +1,80 @@
+Task 3 - SQL and data validation
+
+Files: answers/task3.sql has the schema, the sample data from the assignment and the two queries.
+answers/task3_check.py loads that file into an in-memory sqlite database, runs both queries and compares the output with the expected rows.
+Run it with: python answers/task3_check.py. It prints each result and exits with a non-zero code on any mismatch.
+Verified output on the sample data:
+Q1: [(101, 'ev-7', 2)] expected [(101, 'ev-7', 2)] -> OK
+Q2: [(102,)] expected [(102,)] -> OK
+I also changed call 102 to CREATED in a scratch copy and the check failed with exit code 1, so it does catch a wrong result.
+
+Assumptions: id columns are integers, event_id and statuses are text, created_at is filled by default because the sample has no timestamps.
+The schema in task3.sql has no UNIQUE constraint on purpose, so the duplicate rows from the sample can be inserted, as in the faulty system.
+
+
+Q1 - Duplicate events for the same call
+
+What it finds: every (call_id, event_id) pair stored more than once, with the number of copies.
+This is a direct check of the contract rule "event must be stored exactly once".
+
+Query:
+SELECT call_id, event_id, COUNT(*) AS copies
+FROM call_events
+GROUP BY call_id, event_id
+HAVING COUNT(*) > 1
+ORDER BY call_id, event_id;
+
+Expected result on sample data: one row, call 101, event ev-7, 2 copies (rows 501 and 502).
+
+Fact from the data: ev-7 for call 101 is stored twice. Nothing in the table says why. The causes below are hypotheses to check in code and logs.
+Faults that can produce such rows:
+1. At-least-once delivery from the message queue. The publisher gets a timeout, but the broker already accepted the message, so the retry
+publishes it again and the consumer gets it twice. The Task 4 logs show exactly this pattern for ev-7 (attempt 1 timeout, attempt 2 success).
+2. The consumer is not idempotent: it inserts every message it receives and does not check whether this eventId was already stored.
+3. The database has no UNIQUE(call_id, event_id) constraint, so nothing stops the second insert even when the code is wrong.
+4. A check-then-insert race: the consumer does "SELECT, if not found then INSERT", and two consumer instances (or two threads) run the check
+at the same time, both see nothing and both insert.
+5. Retries in the API layer: a client or gateway retries POST /events after a timeout, and the API publishes the same event to the queue
+twice instead of answering 200 duplicate=true for the second request.
+
+Risk: duplicates silently double durations, billing and statistics. No error is raised, so only a data check like this one catches it.
+
+
+Q2 - Calls marked COMPLETED without a CALL_COMPLETED event
+
+What it finds: calls whose status is COMPLETED but which have no stored CALL_COMPLETED event, so the status has no supporting record.
+
+Query:
+SELECT c.id
+FROM calls AS c
+WHERE c.status = 'COMPLETED'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM call_events AS e
+      WHERE e.call_id = c.id
+        AND e.event_type = 'CALL_COMPLETED'
+  )
+ORDER BY c.id;
+
+Expected result on sample data: one row, call 102. Call 101 has its event (twice), call 103 is not COMPLETED and is correctly excluded.
+NOT EXISTS was chosen over LEFT JOIN ... IS NULL because it reads as the business rule and cannot return the same call twice.
+
+Fact from the data: call 102 is COMPLETED and has no events at all. Which fault caused it is a hypothesis.
+Faults that can produce such rows:
+1. The status update and the event insert are not in one transaction. The service updates the status first and the event write comes later,
+so a crash or error between the two steps leaves the status without the event.
+2. The event insert failed or was rolled back (constraint error, deadlock, timeout) while the status update was already committed.
+3. The status was set by another path: a manual fix in the database, an admin tool, a migration, or a different event type
+that also moves the call to COMPLETED.
+4. Data retention or a cleanup job deleted old rows from call_events but kept the calls.
+5. The event was stored under a wrong call_id (mapping bug between externalId and internal id), so it exists but is attached to another call.
+For this cause it helps to also look for CALL_COMPLETED events on calls that are not COMPLETED.
+
+Risk: reports and billing that rely on events miss this call, and there is no audit trail for why the call was closed.
+
+
+Prevention, in short:
+Add UNIQUE(call_id, event_id) on call_events (or UNIQUE(event_id) if event ids are global) and make the consumer insert with
+INSERT ... ON CONFLICT DO NOTHING. Then a redelivered message is a no-op and Q1 must always return zero rows.
+Write the event row and the status update in one transaction, so Q2 can only return rows created outside the normal flow.
+Both queries are cheap and are good candidates for a scheduled data check in test and production environments, alerting on any row.
