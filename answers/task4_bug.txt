@@ -1,0 +1,114 @@
+Task 4 - Log analysis and bug report
+
+Logs analysed (as given):
+10:02:31.010 API POST eventId=ev-7 status=202
+10:02:31.020 QUEUE publish ev-7 attempt=1 timeout
+10:02:31.320 QUEUE publish ev-7 attempt=2 success
+10:02:31.390 CONSUMER ev-7 inserted row=501
+10:02:31.402 CONSUMER ev-7 inserted row=502
+10:02:32.040 API GET call=101 status=COMPLETED
+
+
+1. What is the fault
+
+One completion event from the API was stored twice in the database. The contract says "event must be stored exactly once", so this is a
+data-integrity bug in the async path between the API and the database (publisher, queue, consumer, DB). It is not an API validation bug.
+It is silent: every step reported success and the call reached COMPLETED, so neither the client nor a status check would notice it.
+Impact: duplicate events can double durations, billing and reporting for the call.
+
+
+Facts (proven by logs)
+
+1. The API received exactly one POST for eventId ev-7 and answered 202. There is no second POST in the logs, so this is not a client retry.
+2. The publisher tried to publish ev-7 twice: attempt 1 ended with a timeout at 10:02:31.020, attempt 2 succeeded at 10:02:31.320.
+3. The consumer inserted ev-7 twice: row 501 at 10:02:31.390 and row 502 at 10:02:31.402, 12 ms apart.
+4. A later GET returned call 101 with status COMPLETED at 10:02:32.040, about 1 s after the POST, inside the 3 s contract window.
+5. Result: ev-7 exists in two rows, which violates "event stored exactly once". The status flow itself worked.
+
+What the logs do not prove: the POST, QUEUE and CONSUMER lines carry no call_id. ev-7 belongs to call 101 only by inference, from the
+GET line that follows and from the Task 3 sample data, where rows 501 and 502 are (101, ev-7, CALL_COMPLETED). This is very likely,
+but it should be confirmed in the database or with a correlation id, not taken as proven from these logs alone.
+The logs also do not show which publish attempt each insert came from, how many consumer instances ran, or whether the broker
+ever received attempt 1.
+
+
+Hypotheses (need verification)
+
+H1. At-least-once delivery plus a non-idempotent consumer (most likely main cause).
+The broker accepted attempt 1, but the ack did not reach the publisher in time. The publisher retried, so the broker now holds two copies
+of ev-7. The consumer inserts every message it receives without checking whether this eventId is already stored.
+How to verify: check broker metrics or message ids for two messages with the same payload around 10:02:31; check whether the publisher
+reuses a message id / idempotency key on retry; read the consumer code for any dedup on eventId. Reproduce with the fault injection below.
+
+H2. No UNIQUE(call_id, event_id) constraint in the database.
+Even with a buggy consumer, a unique constraint would have rejected row 502. The fact that it exists means the DB has no such guard.
+How to verify: inspect the call_events schema and migrations (for example SHOW CREATE TABLE or the migration files). Run SQL Q1 from Task 3
+on the test and production DBs to see if this is a one-off or a pattern.
+
+H3. Check-then-insert race in the consumer dedup.
+The consumer may have a dedup check (SELECT by eventId, then INSERT if not found), but two deliveries handled in parallel both pass the
+check before either insert commits. Inserts 12 ms apart fit concurrent or near-concurrent processing by two consumer instances or threads.
+This is consistent with the timing, not proven by it: sequential processing of two messages could also be that fast.
+How to verify: check consumer logs for instance or thread ids on the two inserts; review the dedup code and its transaction isolation;
+reproduce by delivering the same message to two consumers at the same moment and run Q1.
+
+H1 explains why the message arrived twice. H2 and H3 explain why the second copy was not rejected. Fixing only the publisher is not enough,
+because at-least-once delivery is normal for most brokers. The durable fix is an idempotent consumer: UNIQUE(call_id, event_id) plus
+INSERT ... ON CONFLICT DO NOTHING (or equivalent), so a redelivered message becomes a no-op.
+
+
+3. How to reproduce and test automatically
+
+The API-level idempotency test (send the same eventId twice, expect 200 duplicate=true) does not catch this bug. Here the API received the
+event only once and behaved correctly; the duplicate is created after the API, in the queue and consumer. So the test must look at stored
+data, not at HTTP responses.
+
+Repro option A, publisher timeout after delivery (closest to the logs):
+fault-inject the publisher or a proxy in front of the broker so that the broker accepts the message, but the ack is delayed beyond the
+publisher timeout. The publisher retries, and the broker gets the same event twice.
+Repro option B, duplicate delivery directly: publish the same ev message twice to the queue, or deliver it to two consumer instances
+at the same time (this also covers the race in H3).
+
+Automated test (runs against a real test environment, not the HTTP mocks, since mocks cannot show storage or MQ behaviour):
+1. Create a call via POST /api/v1/calls with a uuid4 externalId, assert 201 and take the returned id.
+2. Enable the fault injection (option A or B).
+3. POST a CALL_COMPLETED event with a uuid4 eventId, assert 202.
+4. Poll GET /api/v1/calls/{id} until status is COMPLETED, with a timeout of 3 s plus a small margin.
+5. Wait until the consumer is idle for this event (poll the queue lag or the row count with a timeout), so a late second insert is not missed.
+6. Run SQL Q1 from Task 3, filtered to this call_id and eventId, and assert it returns no rows.
+   Also assert that exactly one row exists for (call_id, eventId), so a lost event does not pass as "no duplicates".
+On the current build the test is expected to fail with Q1 returning (call_id, eventId, 2).
+Same check in CI: run Q1 on the whole table after the live and load test runs, and fail if it returns any row.
+
+
+4. Jira-style bug report
+
+Title: CALL_COMPLETED event stored twice in call_events when queue publish is retried after timeout
+
+Priority: High (silent data corruption that affects billing and reporting; no error is raised).
+Component: event publisher / event consumer / call_events table.
+
+Steps to Reproduce:
+1. Create a call: POST /api/v1/calls with a unique externalId. Note the returned id.
+2. Make the first queue publish time out on the publisher side after the broker has accepted the message
+   (fault injection or network delay on the broker ack), so the publisher retries.
+3. Send one completion event: POST /api/v1/calls/{id}/events with a unique eventId, type CALL_COMPLETED, durationSec 65.
+4. Wait until GET /api/v1/calls/{id} returns status COMPLETED.
+5. Run SQL Q1 from Task 3 (GROUP BY call_id, event_id HAVING COUNT(*) > 1) for this call.
+
+Expected Result:
+The POST returns 202, the call becomes COMPLETED within 3 s, and call_events has exactly one row for this call_id and eventId.
+SQL Q1 returns no rows.
+
+Actual Result:
+The POST returns 202 and the call becomes COMPLETED, but the event is inserted twice. SQL Q1 returns (101, ev-7, 2), rows 501 and 502.
+
+Evidence:
+Log lines 10:02:31.010 to 10:02:32.040 above: one API POST for ev-7 (202), publish attempt 1 timeout, attempt 2 success,
+two CONSUMER inserts (row 501 and row 502, 12 ms apart), GET call 101 status COMPLETED.
+Task 3 SQL Q1 on the sample data returns (101, ev-7, 2).
+Note: the log lines for POST, QUEUE and CONSUMER have no call_id; the link from ev-7 to call 101 comes from the GET line and the DB rows.
+Suggestion for the team: add call_id and a correlation id to publisher and consumer log lines.
+
+Suspected causes (not confirmed): at-least-once redelivery after publish timeout with a non-idempotent consumer, missing
+UNIQUE(call_id, event_id), and a possible check-then-insert race in the consumer. See Hypotheses above for how to verify each one.
