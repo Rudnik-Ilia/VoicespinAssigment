@@ -9,7 +9,7 @@
 - [x] 3. `answers/task3.sql`, `task3_sql.txt`, `task3_check.py` verified on sqlite
 - [x] 4. `answers/task4_bug.txt`
 - [x] 6. `answers/task6_ci.txt` + CI workflow file
-- [ ] 5. (HUMAN) `answers/task5_ai.txt` — agent creates headings only
+- [x] 5. (HUMAN) `answers/task5_ai.txt` — agent creates headings only
 - [ ] 7. Review against SPEC (reviewer subagent), fix gaps
 - [ ] 8. `README.md`: run instructions, assumptions, limitations, mocked vs real service
 
@@ -24,3 +24,4 @@
 - task3: task3.sql (schema+sample data, Q1 GROUP BY/HAVING, Q2 NOT EXISTS), task3_check.py verified on in-memory sqlite (Q1 (101, ev-7, 2), Q2 102; fails non-zero on mismatch), task3_sql.txt with fault causes per query. Open: schema intentionally lacks UNIQUE(call_id, event_id) to reproduce sample duplicates.
 - task4: task4_bug.txt — Facts vs Hypotheses (H1 at-least-once + non-idempotent consumer, H2 no UNIQUE, H3 check-then-insert race), repro via publisher ack-timeout fault injection + SQL Q1, Jira bug. Open: ev-7→call 101 link is inferred (logs lack call_id); storage check needs real env.
 - task6: .github/workflows/tests.yml (every PR; mock job offline gate + JUnit artifact; live job on staging env only when vars.BASE_URL set, no fork PRs) + task6_ci.txt (pipeline, Locust 100 users create→event→poll, thresholds). Open: API_TOKEN secret is an assumption (auth not in contract, client doesn't send it); load test not implemented, plan only.
+- task5: answers/task5_ai.txt content provided by the human verbatim (agent only placed the file). No open issues.
