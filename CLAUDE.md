@@ -15,6 +15,7 @@ Your output is reviewed by a hiring panel: clean code, meaningful tests, indepen
 3. For any task that writes tests or framework code, read docs/TEST_GUIDELINES.md first.
 
 ## Workflow per task
+0. Text answer tasks (1, 3, 4, 6) MUST be delegated to the answers-writer subagent. Do not write them yourself. After it returns, verify DoD, mark PROGRESS.md and commit. Item 7 MUST be delegated to the reviewer subagent.
 1. Plan briefly, then implement.
 2. Verify against the task's DoD in `SPEC.md` (run `pytest` for code, sqlite for SQL).
 3. Mark the item `[x]` in `PROGRESS.md`, add one line to "Log" (what was done, open issues).

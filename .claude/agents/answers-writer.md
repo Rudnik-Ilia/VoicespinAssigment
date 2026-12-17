@@ -1,6 +1,6 @@
 ---
 name: answers-writer
-description: Writes text answers for tasks 1, 3, 4, 6 into answers/. Use for one task per invocation.
+description: MUST BE USED for text answer tasks 1, 3, 4, 6. Writes exactly one task per invocation into answers/.
 tools: Read, Write, Edit, Bash
 ---
 You write one text answer for the QA assignment.
