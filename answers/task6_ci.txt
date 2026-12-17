@@ -6,25 +6,27 @@ The pipeline is a GitHub Actions workflow in .github/workflows/tests.yml. It run
 started by hand with workflow_dispatch. A concurrency group per git ref cancels the older run when a new commit lands, so reviewers only see
 results for the latest code and runners are not wasted.
 
-Stage 1, job "mock". It runs pytest -m mock on ubuntu-latest with Python 3.11 and pip caching, with a 10 minute timeout. These tests are fully
-offline: the HTTP layer is mocked with the responses library, so no environment, URL or secret is needed. This is the gate for every PR,
-including PRs from forks. It writes reports/junit-mock.xml with --junitxml and uploads it as the artifact "junit-mock". The upload step uses
-if: always(), so the report is kept even when tests fail, which is exactly when it is needed.
+Stage 1, job "mock". All run steps in the workflow use automation/ as the working directory, so this job runs pytest -m mock from
+automation/ on ubuntu-latest with Python 3.11 and pip caching, with a 10 minute timeout. These tests are fully offline: the HTTP layer is
+mocked with the responses library, so no environment, URL or secret is needed. This is the gate for every PR, including PRs from forks.
+It writes automation/reports/junit-mock.xml with --junitxml and uploads it as the artifact "junit-mock". The upload step uses if: always(),
+so the report is kept even when tests fail, which is exactly when it is needed.
 
 Stage 2, job "live". It depends on the mock job (needs: mock), so we do not spend time on staging when the cheap layer is already red.
-It runs pytest -m live against a real service with a 15 minute timeout. It only runs when two conditions are true. First, the repository
-variable BASE_URL is set; without it the job is skipped instead of failing. Second, the event is not a pull request from a fork, because fork
-PRs must never get access to environment secrets. The job is bound to the GitHub environment "staging", which is where protection rules and
-secrets live. BASE_URL must be a repository (or organization) variable: the job-level if is evaluated before the staging environment
-applies, so a BASE_URL set only in the environment would leave the job skipped. REQUEST_TIMEOUT_SEC may come from environment or repository
-variables (default 5 seconds), and API_TOKEN comes from secrets.
-Its report is reports/junit-live.xml, uploaded as the artifact "junit-live", also with always().
+It runs pytest -m live from automation/ against a real service with a 15 minute timeout. It only runs when two conditions are true.
+First, the repository variable BASE_URL is set; without it the job is skipped instead of failing. Second, the event is not a pull request
+from a fork, because fork PRs must never get access to environment secrets. The job is bound to the GitHub environment "staging", which is
+where protection rules and secrets live. BASE_URL must be a repository (or organization) variable: the job-level if is evaluated before the
+staging environment applies, so a BASE_URL set only in the environment would leave the job skipped. REQUEST_TIMEOUT_SEC may come from
+environment or repository variables (default 5 seconds), and API_TOKEN comes from secrets.
+Its report is automation/reports/junit-live.xml, uploaded as the artifact "junit-live", also with always().
 
 Assumption about API_TOKEN: authentication is not part of the API contract in SPEC, and the current test client does not send this token.
 It is wired into the job only so a real staging endpoint that needs auth can be supported without changing the pipeline. Today it is unused.
 
-Safety net in the code: conftest.py reads BASE_URL from the environment and skips live tests cleanly when it is unset, so running
-pytest -m live locally or in a misconfigured job gives "skipped", not a false failure. The URL is never hardcoded.
+Safety net in the code: automation/conftest.py reads BASE_URL from the environment and skips live tests cleanly when it is unset, so running
+cd automation && pytest -m live locally, or the live job in a misconfigured pipeline, gives "skipped", not a false failure. The URL is never
+hardcoded.
 
 Reporting: JUnit XML artifacts for both stages. GitHub and most CI dashboards parse this format for per-test results and history.
 An HTML report could be added with pytest-html; I left it out on purpose to keep dependencies minimal, it is a one-line change if wanted.
