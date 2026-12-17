@@ -21,7 +21,7 @@ class CallPayload(BasePayloadBuilder):
         self._payload["customerId"] = customer_id
         return self
 
-    def create(self) -> dict:
+    def create(self) -> dict[str, Any]:
         return dict(self._payload)
 
 
@@ -45,5 +45,5 @@ class EventPayload(BasePayloadBuilder):
         self._payload["durationSec"] = duration_sec
         return self
 
-    def create(self) -> dict:
+    def create(self) -> dict[str, Any]:
         return dict(self._payload)

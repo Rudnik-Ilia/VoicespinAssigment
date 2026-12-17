@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from http import HTTPStatus
-from typing import Callable
+from typing import Any, Callable
 
 import pytest
 
@@ -11,7 +11,7 @@ from business.payloads import EventPayload
 pytestmark: list[pytest.MarkDecorator] = [pytest.mark.negative, pytest.mark.mock, pytest.mark.live]
 
 
-def test_create_call_duplicate_external_id_returns_conflict(calls_client: CallsClient, call_payload: dict, created_call_id: str) -> None:
+def test_create_call_duplicate_external_id_returns_conflict(calls_client: CallsClient, call_payload: dict[str, Any], created_call_id: str) -> None:
     calls_client.create_call(call_payload).validate_status_code(HTTPStatus.CONFLICT)
 
 

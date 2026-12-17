@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from http import HTTPStatus
-from typing import Self
+from typing import Any, Self
 
 import requests
 
@@ -18,13 +18,13 @@ class CallsClient(HttpClient, Validator):
     def __init__(self, base_url: str, timeout: float) -> None:
         HttpClient.__init__(self, base_url, timeout)
 
-    def create_call(self, payload: dict) -> Self:
+    def create_call(self, payload: dict[str, Any]) -> Self:
         return self.request("POST", CALLS_PATH, json=payload)
 
     def get_call(self, call_id: str) -> Self:
         return self.request("GET", f"{CALLS_PATH}/{call_id}")
 
-    def send_event(self, call_id: str, payload: dict) -> Self:
+    def send_event(self, call_id: str, payload: dict[str, Any]) -> Self:
         return self.request("POST", f"{CALLS_PATH}/{call_id}/events", json=payload)
 
     def wait_for_status(self, call_id: str, status: str, timeout: float = COMPLETION_TIMEOUT_SEC, step: float = POLL_STEP_SEC) -> Self:

@@ -33,7 +33,7 @@ class Validator(BaseValidator):
             assert value is not _MISSING, f"Required field '{path}' is missing. {self._context()}"
         return value
 
-    def json_body(self) -> dict:
+    def json_body(self) -> dict[str, Any]:
         try:
             body = self._last_response().json()
         except ValueError:
