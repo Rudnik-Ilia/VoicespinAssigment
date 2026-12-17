@@ -27,7 +27,7 @@ source .venv/bin/activate                        # Windows: .venv\Scripts\activa
 cd automation
 pip install -r requirements.txt
 pytest -m mock -v                                # offline, no network
-BASE_URL=<service-url> pytest -m live -v         # real service
+BASE_URL=https://your-service pytest -m live -v  # real service
 pytest -m live -v                                # without BASE_URL: all tests skipped, not failed
 cd ..
 python3 answers/task3_check.py                   # runs Task 3 SQL on in-memory sqlite, exits non-zero on mismatch

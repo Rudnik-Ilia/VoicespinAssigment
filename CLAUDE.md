@@ -37,4 +37,4 @@ Your output is reviewed by a hiring panel: clean code, meaningful tests, indepen
 cd automation && pip install -r requirements.txt
 cd automation && pytest -m mock -v
 cd automation && pytest -m live -v
-python answers/task3_check.py
+python3 answers/task3_check.py

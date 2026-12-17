@@ -2,7 +2,7 @@ Task 3 - SQL and data validation
 
 Files: answers/task3.sql has the schema, the sample data from the assignment and the two queries.
 answers/task3_check.py loads that file into an in-memory sqlite database, runs both queries and compares the output with the expected rows.
-Run it with: python answers/task3_check.py. It prints each result and exits with a non-zero code on any mismatch.
+Run it with: python3 answers/task3_check.py. It prints each result and exits with a non-zero code on any mismatch.
 Verified output on the sample data:
 Q1: [(101, 'ev-7', 2)] expected [(101, 'ev-7', 2)] -> OK
 Q2: [(102,)] expected [(102,)] -> OK

@@ -133,7 +133,7 @@ answers/  docs/  .claude/  .github/  *.md
 Root keeps only `answers/`, `docs/`, `.claude/`, `.github/` and md files.
 DoD:
 - `cd automation && pytest -m mock` passes; `pytest -m live` skips without `BASE_URL`.
-- `python answers/task3_check.py` passes from root.
+- `python3 answers/task3_check.py` passes from root.
 - CI workflow runs tests from `automation/`.
 - README, SPEC, CLAUDE.md and docs/TEST_GUIDELINES.md paths and commands updated.
 
