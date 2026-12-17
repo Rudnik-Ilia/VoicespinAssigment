@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+from http import HTTPStatus
 from typing import Self
 
 import requests
@@ -5,10 +8,10 @@ import requests
 from core.http_client import HttpClient
 from core.validation import Validator
 
-CALLS_PATH = "/api/v1/calls"
-COMPLETION_SLA_SEC = 3.0
-COMPLETION_TIMEOUT_SEC = COMPLETION_SLA_SEC + 2.0
-POLL_STEP_SEC = 0.2
+CALLS_PATH: str = "/api/v1/calls"
+COMPLETION_SLA_SEC: float = 3.0
+COMPLETION_TIMEOUT_SEC: float = COMPLETION_SLA_SEC + 2.0
+POLL_STEP_SEC: float = 0.2
 
 
 class CallsClient(HttpClient, Validator):
@@ -32,15 +35,15 @@ class CallsClient(HttpClient, Validator):
         return self.validate_json_field("status", expected)
 
     def validate_call_created(self) -> Self:
-        self.validate_status_code(201).validate_call_status("CREATED")
+        self.validate_status_code(HTTPStatus.CREATED).validate_call_status("CREATED")
         return self.validate_present(self.get_json_field("id"), "field 'id'")
 
     def validate_duplicate(self) -> Self:
-        return self.validate_status_code(200).validate_json_field("duplicate", True)
+        return self.validate_status_code(HTTPStatus.OK).validate_json_field("duplicate", True)
 
 
 def _has_status(response: requests.Response, status: str) -> bool:
-    if response.status_code != 200:
+    if response.status_code != HTTPStatus.OK:
         return False
     try:
         body = response.json()

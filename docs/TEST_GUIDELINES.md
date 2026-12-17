@@ -10,6 +10,9 @@ Keep it simple: this file shows direction and how things work, not implementatio
 - Tests never import requests or polling2 directly.
 - No hardcoded URLs or ids. Base URL from env, ids from responses, test data from the random_id fixture.
 - Every test has a pytest markers (smoke/negative + mock/live). No steps, no allure.
+- No raw status code numbers anywhere: use http.HTTPStatus (e.g. HTTPStatus.CREATED, HTTPStatus.ACCEPTED, HTTPStatus.CONFLICT).
+- Full type hints everywhere: every function/method parameter and return value, class attributes and fixtures. Every module starts with
+  "from __future__ import annotations"; use typing (Any, Callable, Self, etc.) where needed.
 
 ## 2. Project layout
 conftest.py                      - root, next to pytest.ini: shared fixtures for all tests
@@ -32,7 +35,7 @@ mock/                            - responses-based mock (task 2d)
 ## 3. core/ - generic framework, knows nothing about the calls API
 - Contracts (core/contracts.py), abstract classes only, no logic:
   - BaseHttpClient: request(method, path, **kwargs), poll_request(method, path, check, timeout, step, **kwargs).
-  - BaseValidator: validate_status_code(expected), validate_json_field(path, expected).
+  - BaseValidator: validate_status_code(expected: HTTPStatus), validate_json_field(path, expected).
   - BasePayloadBuilder: create() -> dict.
 - HttpClient(BaseHttpClient) (core/http_client.py):
   - __init__(base_url, timeout): stores base URL, creates requests.Session.
@@ -40,7 +43,7 @@ mock/                            - responses-based mock (task 2d)
   - poll_request(): repeats the request via polling2 until check(response) is True or timeout expires.
     Timeout and step are passed by the caller. On timeout fail with the last status code and body.
 - Validator(BaseValidator) (core/validation.py): the single place for all validation logic in the project.
-  - Response checks: validate_status_code(expected), validate_json_field(path, expected), body is JSON, required fields exist.
+  - Response checks: validate_status_code(expected: HTTPStatus), validate_json_field(path, expected), body is JSON, required fields exist.
   - Generic checks usable for any data: equality, presence, type.
   - Clear failure messages with actual value and response body. This is the only place in the project with assert.
 
@@ -50,7 +53,7 @@ mock/                            - responses-based mock (task 2d)
   - create_call(payload), get_call(call_id), send_event(call_id, payload).
   - wait_for_status(call_id, status, timeout, step): uses poll_request.
   - validate_call_status(expected), validate_duplicate(): built on Validator methods.
-  - Methods return self for chaining: calls_client.create_call(payload).validate_status_code(201).
+  - Methods return self for chaining: calls_client.create_call(payload).validate_status_code(HTTPStatus.CREATED).
 - Payload builders (business/payloads.py), implement BasePayloadBuilder, fluent style, create() returns dict JSON:
   - CallPayload.builder().add_external_id(x).add_customer_id(y).create()
   - EventPayload.builder().add_event_id(x).add_type("CALL_COMPLETED").add_duration_sec(65).create()

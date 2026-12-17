@@ -1,18 +1,21 @@
+from __future__ import annotations
+
+from http import HTTPStatus
 from typing import Any, Self
 
 import requests
 
 from core.contracts import BaseValidator
 
-_MISSING = object()
+_MISSING: object = object()
 
 
 class Validator(BaseValidator):
     response: requests.Response | None
 
-    def validate_status_code(self, expected: int) -> Self:
+    def validate_status_code(self, expected: HTTPStatus) -> Self:
         actual = self._last_response().status_code
-        assert actual == expected, f"Expected status {expected}, got {actual}. {self._context()}"
+        assert actual == expected, f"Expected status {expected.value} {expected.phrase}, got {actual}. {self._context()}"
         return self
 
     def validate_json_field(self, path: str, expected: Any) -> Self:

@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 from abc import ABC, abstractmethod
+from http import HTTPStatus
 from typing import Any, Callable, Self
 
 import requests
@@ -22,7 +25,7 @@ class BaseHttpClient(ABC):
 
 class BaseValidator(ABC):
     @abstractmethod
-    def validate_status_code(self, expected: int) -> Self: ...
+    def validate_status_code(self, expected: HTTPStatus) -> Self: ...
 
     @abstractmethod
     def validate_json_field(self, path: str, expected: Any) -> Self: ...
