@@ -1,0 +1,16 @@
+# PROGRESS
+
+- [ ] 0. Skeleton: `requirements.txt`, `pytest.ini` (markers mock/live), folders `tests/ mock/ answers/`
+- [ ] 2a. `answers/task2a_issues.md` — ≥ 4 problems in legacy test
+- [ ] 2b. `tests/api_client.py`, `conftest.py`, `test_calls.py` — happy path + polling + timeouts
+- [ ] 2c. `tests/test_negative.py` — 409, 400 durationSec, 404, duplicate event
+- [ ] 2d. Mock layer + `pytest -m mock` green, `pytest -m live` skips without BASE_URL
+- [ ] 1. `answers/task1_test_plan.md`
+- [ ] 3. `answers/task3.sql`, `task3_sql.md`, `task3_check.py` verified on sqlite
+- [ ] 4. `answers/task4_bug.md`
+- [ ] 6. `answers/task6_ci.md` + CI workflow file
+- [ ] 5. (HUMAN) `answers/task5_ai.md` — agent creates headings only
+- [ ] 7. Review against SPEC (reviewer subagent), fix gaps
+- [ ] 8. `README.md`: run instructions, assumptions, limitations, mocked vs real service
+
+## Log
