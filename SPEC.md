@@ -122,6 +122,21 @@ DoD:
 - Load test 100 concurrent users: tool (Locust/k6), scenario (create → event → poll), ramp-up, duration.
 - Metrics: p95/p99 latency, throughput, error rate, time to COMPLETED, duplicate rows, queue lag, resource usage.
 
+### Task 9 — Repository layout
+Move all test code into `automation/`:
+```
+automation/
+  core/  business/  mock/  tests/
+  conftest.py  pytest.ini  requirements.txt
+answers/  docs/  .claude/  .github/  *.md
+```
+Root keeps only `answers/`, `docs/`, `.claude/`, `.github/` and md files.
+DoD:
+- `cd automation && pytest -m mock` passes; `pytest -m live` skips without `BASE_URL`.
+- `python answers/task3_check.py` passes from root.
+- CI workflow runs tests from `automation/`.
+- README, SPEC, CLAUDE.md and docs/TEST_GUIDELINES.md paths and commands updated.
+
 ## 4. Submission (from PDF)
 ZIP or Git repo with: automation code; short README (run instructions, assumptions, limitations);
 answers to tasks 1, 3, 4, 6; AI usage record for task 5.

@@ -12,6 +12,7 @@
 - [x] 5. (HUMAN) `answers/task5_ai.txt` — agent creates headings only
 - [x] 7. Review against SPEC (reviewer subagent), fix gaps
 - [x] 8. `README.md`: run instructions, assumptions, limitations, mocked vs real service
+- [ ] 9. Move all test code into automation/: core/, business/, mock/, tests/, conftest.py, pytest.ini, requirements.txt. Root keeps only answers/, docs/, .claude/, .github/ and md files.
 
 ## Log
 - task0: skeleton (requirements, pytest.ini with strict mock/live markers, tests/ mock/ answers/); mock lib = `responses`. No open issues.
