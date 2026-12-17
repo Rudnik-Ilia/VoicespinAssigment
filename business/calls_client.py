@@ -35,6 +35,9 @@ class CallsClient(HttpClient, Validator):
         self.validate_status_code(201).validate_call_status("CREATED")
         return self.validate_present(self.get_json_field("id"), "field 'id'")
 
+    def validate_duplicate(self) -> Self:
+        return self.validate_status_code(200).validate_json_field("duplicate", True)
+
 
 def _has_status(response: requests.Response, status: str) -> bool:
     if response.status_code != 200:
