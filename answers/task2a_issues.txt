@@ -43,7 +43,17 @@ What is wrong: The test has no fixtures and depends on fixed data that other tes
 Why it matters: Leftover state from one run changes the result of the next, so failures are hard to reproduce.
 How to fix: Use unique data per test and shared setup in conftest.py. The API has no delete endpoint, so isolation replaces cleanup.
 
-Problem 10: One opaque block for the whole flow
-What is wrong: Creating the call, waiting and checking the result are mixed together with only one bare assertion at the end.
-Why it matters: When the test fails, the report does not say which step broke or what the service actually returned.
-How to fix: Split the flow into steps, each with its own assertion and a message that includes the call id, the status and the response body.
+Problem 10: Raw HTTP library calls inside the test
+What is wrong: The test calls requests.post and requests.get directly and builds URLs, payloads and headers inline.
+Why it matters: Transport details leak into every test, so a change in the API path, auth, timeouts or retries has to be fixed in many places, and the test reads like HTTP plumbing instead of a business scenario.
+How to fix: Hide requests behind a thin HTTP wrapper (base URL, timeouts, logging) and a CallsClient on top of it with business methods such as create_call, send_completion_event and get_call. The test receives the client from a fixture and calls only these methods.
+
+Problem 11: Validation logic written as bare asserts in the test
+What is wrong: Status codes and response fields are checked with inline assert statements directly in the test body.
+Why it matters: The same checks get copy-pasted across tests, failure messages are poor, and a contract change means editing every test instead of one place.
+How to fix: Move checks into a validation layer, for example a CallValidator with methods like validate_created(response) and validate_status(call_id, "COMPLETED"). The test calls the validator and stays a readable list of steps, while the validator owns the assertions and their messages.
+
+Problem 12: No description, tags or steps
+What is wrong: The test has no docstring, no markers and no named steps, only a function name.
+Why it matters: To understand what is covered you have to read the code line by line, you cannot select it in CI as smoke or regression, and the report does not show which step failed.
+How to fix: Add a short description of the scenario, pytest markers such as smoke and calls, and explicit steps (for example allure.step or a step helper that logs each action), so both the code and the report explain the test without reading its internals.
