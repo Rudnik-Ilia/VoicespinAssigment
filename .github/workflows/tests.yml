@@ -6,6 +6,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+defaults:
+  run:
+    working-directory: automation
+
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
@@ -21,13 +25,14 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: automation/requirements.txt
       - run: pip install -r requirements.txt
       - run: pytest -m mock -v --junitxml=reports/junit-mock.xml
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: junit-mock
-          path: reports/junit-mock.xml
+          path: automation/reports/junit-mock.xml
 
   live:
     name: live tests (staging)
@@ -46,10 +51,11 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: automation/requirements.txt
       - run: pip install -r requirements.txt
       - run: pytest -m live -v --junitxml=reports/junit-live.xml
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: junit-live
-          path: reports/junit-live.xml
+          path: automation/reports/junit-live.xml

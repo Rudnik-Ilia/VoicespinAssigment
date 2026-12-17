@@ -7,24 +7,27 @@ There is no backend server in this repo. Tests run offline against an HTTP mock,
 
 | Path | Content |
 |---|---|
-| `core/` | Generic HTTP client (request timeout, polling via `polling2`, clear failure messages) and response validator |
-| `business/` | `CallsClient` (domain calls and checks) and payload builders |
-| `conftest.py` | `calls_client` fixture parametrized `mock` / `live`, `uuid4` test data |
-| `tests/test_calls/` | Happy path: create call, send event, poll until `COMPLETED` |
-| `tests/test_negative/` | 409 duplicate `externalId`, 400 missing field, 400 `durationSec` 0 / -1, 404 unknown call, duplicate `eventId` |
-| `mock/calls_api.py` | Stateful fake of the API built on `responses` |
+| `automation/` | All test code; run `pytest` from here (holds `pytest.ini`, `conftest.py`, `requirements.txt`) |
+| `automation/core/` | Generic HTTP client (request timeout, polling via `polling2`, clear failure messages) and response validator |
+| `automation/business/` | `CallsClient` (domain calls and checks) and payload builders |
+| `automation/conftest.py` | `calls_client` fixture parametrized `mock` / `live`, `uuid4` test data |
+| `automation/tests/test_calls/` | Happy path: create call, send event, poll until `COMPLETED` |
+| `automation/tests/test_negative/` | 409 duplicate `externalId`, 400 missing field, 400 `durationSec` 0 / -1, 404 unknown call, duplicate `eventId` |
+| `automation/mock/calls_api.py` | Stateful fake of the API built on `responses` |
 | `answers/` | Tasks 1, 2a, 3, 4, 5, 6 |
 | `.github/workflows/tests.yml` | CI: offline mock gate on every PR, live stage on staging |
 
 ## Run
 
-Requires Python 3.11+.
+Requires Python 3.11+. Tests run from `automation/`; the SQL check runs from the repo root.
 
 ```bash
+cd automation
 pip install -r requirements.txt
 pytest -m mock -v                                # offline, no network
 BASE_URL=<service-url> pytest -m live -v         # real service
 pytest -m live -v                                # without BASE_URL: all tests skipped, not failed
+cd ..
 python answers/task3_check.py                    # runs Task 3 SQL on in-memory sqlite, exits non-zero on mismatch
 ```
 

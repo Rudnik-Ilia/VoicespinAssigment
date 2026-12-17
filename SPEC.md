@@ -49,7 +49,7 @@ DoD:
 - Section "Top 3 for CI first" with 1–2 sentence reason each.
 
 ### Task 2 — Automation (45 min)
-Input: legacy test below. Deliverables: `answers/task2a_issues.txt`, `core/`, `business/`, `conftest.py`, `tests/`, `mock/`.
+Input: legacy test below. Deliverables: `answers/task2a_issues.txt`, `automation/` (`core/`, `business/`, `conftest.py`, `tests/`, `mock/`).
 ```python
 import requests
 import time
@@ -73,9 +73,9 @@ completion event never sent (test is logically broken); `sleep` instead of polli
 2c. ≥ 2 negative tests (target all 4): duplicate call 409; invalid `durationSec` (0, negative) 400; unknown call 404;
 same event twice → 200 `{"duplicate": true}`.
 DoD:
-- Structure (per docs/TEST_GUIDELINES.md): `core/`, `business/`, root `conftest.py`, `tests/test_calls/`, `tests/test_negative/`, `mock/`.
-- `pytest -m mock` passes offline.
-- `pytest -m live` skips cleanly when `BASE_URL` unset.
+- Structure (docs/TEST_GUIDELINES.md) in `automation/`: `core/`, `business/`, `conftest.py`, `tests/test_calls/`, `tests/test_negative/`, `mock/`.
+- `cd automation && pytest -m mock` passes offline.
+- `cd automation && pytest -m live` skips cleanly when `BASE_URL` unset.
 - README section "Mocked vs requires real service" (e.g. exactly-once storage, real async latency, MQ retries → real only).
 
 ### Task 3 — SQL & data validation (20 min)

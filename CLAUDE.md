@@ -34,7 +34,7 @@ Your output is reviewed by a hiring panel: clean code, meaningful tests, indepen
 - Polling with timeout, never `time.sleep(N)` as a wait. `BASE_URL` from env. `uuid4` test data.
 
 ## Commands
-pip install -r requirements.txt
-pytest -m mock -v
-pytest -m live -v
+cd automation && pip install -r requirements.txt
+cd automation && pytest -m mock -v
+cd automation && pytest -m live -v
 python answers/task3_check.py

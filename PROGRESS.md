@@ -12,7 +12,7 @@
 - [x] 5. (HUMAN) `answers/task5_ai.txt` — agent creates headings only
 - [x] 7. Review against SPEC (reviewer subagent), fix gaps
 - [x] 8. `README.md`: run instructions, assumptions, limitations, mocked vs real service
-- [ ] 9. Move all test code into automation/: core/, business/, mock/, tests/, conftest.py, pytest.ini, requirements.txt. Root keeps only answers/, docs/, .claude/, .github/ and md files.
+- [x] 9. Move all test code into automation/: core/, business/, mock/, tests/, conftest.py, pytest.ini, requirements.txt. Root keeps only answers/, docs/, .claude/, .github/ and md files.
 
 ## Log
 - task0: skeleton (requirements, pytest.ini with strict mock/live markers, tests/ mock/ answers/); mock lib = `responses`. No open issues.
@@ -28,3 +28,4 @@
 - task5: answers/task5_ai.txt content provided by the human verbatim (agent only placed the file). No open issues.
 - task7: reviewer pass (all DoD met; mock 7→9 passed, live skips, task3_check OK). Fixed: poll_request resets stale response before polling; added 400 missing externalId/customerId test; task4 '2. Two possible causes' section; task6 BASE_URL must be repo variable for job-level if. Open (human text, not touched): task2a lines 48-59 >150 chars and Problem 12 recommends docstring/allure (contradicts guidelines), Problems 10-11 use wrong method names; task5 'Main AI proposal' is a summary, not verbatim, line 17 is 153 chars. For README: mock-only assumptions (event type, int durationSec, 404 for event to unknown call).
 - task8: README (layout, run commands/env vars, "Mocked vs requires real service" table, assumptions, limitations, "AI usage" per human wording). Verified: mock 9 passed, live 9 skipped, task3_check OK. Open: task2a/task5 human-text issues from task7 log left untouched.
+- task9: git mv core/ business/ mock/ tests/ conftest.py pytest.ini requirements.txt -> automation/; CI uses working-directory automation (+ pip cache path, artifact paths); README/SPEC/CLAUDE.md/TEST_GUIDELINES/.claude commands updated. Verified: mock 9 passed, live 9 skipped, task3_check OK from root. Open: answers/*.txt mention bare `pytest -m mock` (other tasks, not touched).

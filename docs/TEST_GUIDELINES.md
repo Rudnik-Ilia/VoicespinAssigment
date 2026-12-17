@@ -15,7 +15,8 @@ Keep it simple: this file shows direction and how things work, not implementatio
   "from __future__ import annotations"; use typing (Any, Callable, Self, etc.) where needed.
 
 ## 2. Project layout
-conftest.py                      - root, next to pytest.ini: shared fixtures for all tests
+All paths below are relative to automation/; run pytest from there.
+conftest.py                      - automation root, next to pytest.ini: shared fixtures for all tests
 pytest.ini                       - testpaths, markers (smoke, negative, mock, live), --strict-markers
 requirements.txt                 - pytest, requests, polling2, responses
 core/__init__.py
@@ -59,7 +60,7 @@ mock/                            - responses-based mock (task 2d)
   - EventPayload.builder().add_event_id(x).add_type("CALL_COMPLETED").add_duration_sec(65).create()
   - Fields can be omitted (400 tests) or set to invalid values (negative duration).
 
-## 5. Fixtures (root conftest.py)
+## 5. Fixtures (automation/conftest.py)
 - calls_client: CallsClient with BASE_URL from env.
 - random_id: factory, random_id(prefix="ext") -> "ext-<uuid4>"; prefix is configurable.
 - Folder-level conftest.py only if a fixture is used by one test folder only.
@@ -69,5 +70,5 @@ mock/                            - responses-based mock (task 2d)
 - tests/test_negative/: duplicate externalId -> 409, invalid durationSec -> 400, unknown call -> 404, duplicate eventId -> 200 + duplicate=true.
 
 ## 7. Definition of Done
-- pytest -m mock passes.
+- cd automation && pytest -m mock passes.
 - Test files follow section 1 rules; core classes implement contracts from core/contracts.py.
