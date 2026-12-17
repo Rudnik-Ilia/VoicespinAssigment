@@ -30,7 +30,6 @@ class HttpClient(BaseHttpClient):
         step: float,
         **kwargs: Any,
     ) -> Self:
-        # Transient network errors are retried until the overall timeout; only the final state matters.
         try:
             polling2.poll(
                 lambda: self._send(method, path, **kwargs),

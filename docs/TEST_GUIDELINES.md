@@ -9,7 +9,7 @@ Keep it simple: this file shows direction and how things work, not implementatio
 - Tests are as short as possible: build payload, call client method, validate. No logic, loops, sleep or raw assert.
 - Tests never import requests or polling2 directly.
 - No hardcoded URLs or ids. Base URL from env, ids from responses, test data from the random_id fixture.
-- Every test has a docstring description and pytest markers (smoke/negative + mock/live). No steps, no allure.
+- Every test has a pytest markers (smoke/negative + mock/live). No steps, no allure.
 
 ## 2. Project layout
 conftest.py                      - root, next to pytest.ini: shared fixtures for all tests

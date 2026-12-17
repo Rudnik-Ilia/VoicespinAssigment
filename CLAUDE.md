@@ -26,7 +26,7 @@ Your output is reviewed by a hiring panel: clean code, meaningful tests, indepen
 - Task 5 is human-only: never write its content.
 - Task 4: always separate facts (from logs) and hypotheses.
 - No backend server. Mocks only for demo.
-- No docstrings/comments unless they explain non-obvious logic. Line length ≤ 150.
+- No docstrings and no comments anywhere in code. Line length ≤ 150.
 
 ## Stack
 - Python 3.11+, pytest, requests, one mock lib (see SPEC §2).
