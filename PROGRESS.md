@@ -2,9 +2,9 @@
 
 - [x] 0. Skeleton: `requirements.txt`, `pytest.ini` (markers mock/live), folders `tests/ mock/ answers/`
 - [x] 2a. `answers/task2a_issues.txt` — ≥ 4 problems in legacy test
-- [x] 2b. `tests/api_client.py`, `conftest.py`, `test_calls.py` — happy path + polling + timeouts
-- [ ] 2c. `tests/test_negative.py` — 409, 400 durationSec, 404, duplicate event
-- [ ] 2d. Mock layer + `pytest -m mock` green, `pytest -m live` skips without BASE_URL
+- [x] 2b. `core/`, `business/`, root `conftest.py`, `tests/test_calls/` — happy path + polling + timeouts
+- [ ] 2c. `tests/test_negative/` — 409, 400 durationSec, 404, duplicate event
+- [ ] 2d. Mock layer in `mock/` (responses) + `pytest -m mock` green, `pytest -m live` skips without BASE_URL
 - [ ] 1. `answers/task1_test_plan.md`
 - [ ] 3. `answers/task3.sql`, `task3_sql.md`, `task3_check.py` verified on sqlite
 - [ ] 4. `answers/task4_bug.md`
