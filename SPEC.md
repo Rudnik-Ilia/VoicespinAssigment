@@ -48,7 +48,7 @@ DoD:
 - Section "Top 3 for CI first" with 1–2 sentence reason each.
 
 ### Task 2 — Automation (45 min)
-Input: legacy test below. Deliverables: `answers/task2a_issues.md`, `tests/`, `mock/`.
+Input: legacy test below. Deliverables: `answers/task2a_issues.txt`, `tests/`, `mock/`.
 ```python
 import requests
 import time

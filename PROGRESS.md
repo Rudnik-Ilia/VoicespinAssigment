@@ -1,7 +1,7 @@
 # PROGRESS
 
 - [x] 0. Skeleton: `requirements.txt`, `pytest.ini` (markers mock/live), folders `tests/ mock/ answers/`
-- [x] 2a. `answers/task2a_issues.md` — ≥ 4 problems in legacy test
+- [x] 2a. `answers/task2a_issues.txt` — ≥ 4 problems in legacy test
 - [ ] 2b. `tests/api_client.py`, `conftest.py`, `test_calls.py` — happy path + polling + timeouts
 - [ ] 2c. `tests/test_negative.py` — 409, 400 durationSec, 404, duplicate event
 - [ ] 2d. Mock layer + `pytest -m mock` green, `pytest -m live` skips without BASE_URL
@@ -16,3 +16,4 @@
 ## Log
 - task0: skeleton (requirements, pytest.ini with strict mock/live markers, tests/ mock/ answers/); mock lib = `responses`. No open issues.
 - task2a: 10 legacy-test issues ranked by risk (table: problem/impact/fix); covers all SPEC-expected items. No open issues.
+- task2a: rewritten as plain text `answers/task2a_issues.txt` (Problem / What is wrong / Why it matters / How to fix); .md removed. No open issues.

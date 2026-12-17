@@ -1,0 +1,49 @@
+Problem 1: The completion event is never sent
+What is wrong: The test creates a call and then asserts status == "COMPLETED", but it never calls POST /api/v1/calls/{id}/events.
+Why it matters: A new call stays CREATED, so the test checks a state it never caused. If it ever passes, it is checking some other call.
+How to fix: After creating the call, send a CALL_COMPLETED event with a unique eventId and a positive durationSec, and assert 202.
+
+Problem 2: Hardcoded call id
+What is wrong: The GET request uses the literal "call-123" instead of the id returned by the POST that created the call.
+Why it matters: The test reads a call that may not exist (404) or belongs to someone else, so a pass or fail says nothing about our call.
+How to fix: Read "id" from the 201 response body and use it in every later request for that call.
+
+Problem 3: The create response is never checked
+What is wrong: The result of requests.post(...) is thrown away, so neither the status code nor the body is verified.
+Why it matters: A failed create (400, 409 or 5xx) goes unnoticed, and the test later fails on the GET with a misleading error.
+How to fix: Assert 201 first, then assert the body has a non-empty "id" and "status" equal to "CREATED".
+
+Problem 4: Static externalId
+What is wrong: Every run sends externalId "ext-1001", and the contract requires externalId to be unique.
+Why it matters: The second run, or two runs in parallel, get 409 Conflict, so the test cannot be rerun against the same environment.
+How to fix: Generate the value per test, for example f"ext-{uuid4()}", and do the same for customerId and eventId.
+
+Problem 5: Fixed sleep instead of polling
+What is wrong: time.sleep(3) waits a fixed time and then checks the status exactly once.
+Why it matters: The 3-second SLA leaves no margin for network delay, so the test is flaky, and it always costs 3 seconds even when done sooner.
+How to fix: Poll GET with a short interval until the status is COMPLETED or a deadline passes (3 s plus a margin), then fail with the last status.
+
+Problem 6: Hardcoded base URL
+What is wrong: "http://localhost:8000" is written directly into both requests.
+Why it matters: The test cannot run against CI, staging or a mock without editing the code.
+How to fix: Read BASE_URL from an environment variable in one place (a fixture or the API client) and build all URLs from it.
+
+Problem 7: No request timeouts
+What is wrong: Neither requests.post nor requests.get passes a timeout argument, and requests has no default timeout.
+Why it matters: If the service accepts the connection but never answers, the test hangs and blocks the whole CI job.
+How to fix: Pass an explicit timeout on every request, ideally through a shared API client so it cannot be forgotten.
+
+Problem 8: The response is parsed without any checks
+What is wrong: response.json()["status"] assumes the body is valid JSON and always contains a "status" key.
+Why it matters: An HTML error page or a changed schema raises JSONDecodeError or KeyError instead of a clear assertion message.
+How to fix: Assert the status code before parsing, then check the body is JSON with the required fields and fail with the raw body if not.
+
+Problem 9: No isolation between tests
+What is wrong: The test has no fixtures and depends on fixed data that other tests and earlier runs also use.
+Why it matters: Leftover state from one run changes the result of the next, so failures are hard to reproduce.
+How to fix: Use unique data per test and shared setup in conftest.py. The API has no delete endpoint, so isolation replaces cleanup.
+
+Problem 10: One opaque block for the whole flow
+What is wrong: Creating the call, waiting and checking the result are mixed together with only one bare assertion at the end.
+Why it matters: When the test fails, the report does not say which step broke or what the service actually returned.
+How to fix: Split the flow into steps, each with its own assertion and a message that includes the call id, the status and the response body.
