@@ -1,6 +1,6 @@
 # PROGRESS
 
-- [ ] 0. Skeleton: `requirements.txt`, `pytest.ini` (markers mock/live), folders `tests/ mock/ answers/`
+- [x] 0. Skeleton: `requirements.txt`, `pytest.ini` (markers mock/live), folders `tests/ mock/ answers/`
 - [ ] 2a. `answers/task2a_issues.md` — ≥ 4 problems in legacy test
 - [ ] 2b. `tests/api_client.py`, `conftest.py`, `test_calls.py` — happy path + polling + timeouts
 - [ ] 2c. `tests/test_negative.py` — 409, 400 durationSec, 404, duplicate event
@@ -14,3 +14,4 @@
 - [ ] 8. `README.md`: run instructions, assumptions, limitations, mocked vs real service
 
 ## Log
+- task0: skeleton (requirements, pytest.ini with strict mock/live markers, tests/ mock/ answers/); mock lib = `responses`. No open issues.
