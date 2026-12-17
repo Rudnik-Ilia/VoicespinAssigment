@@ -45,15 +45,23 @@ How to fix: Use unique data per test and shared setup in conftest.py. The API ha
 
 Problem 10: Raw HTTP library calls inside the test
 What is wrong: The test calls requests.post and requests.get directly and builds URLs, payloads and headers inline.
-Why it matters: Transport details leak into every test, so a change in the API path, auth, timeouts or retries has to be fixed in many places, and the test reads like HTTP plumbing instead of a business scenario.
-How to fix: Hide requests behind a thin HTTP wrapper (base URL, timeouts, logging) and a CallsClient on top of it with business methods such as create_call, send_completion_event and get_call. The test receives the client from a fixture and calls only these methods.
+Why it matters: Transport details leak into every test, so a change in the API path, auth, timeouts or retries has to be fixed in many places,
+and the test reads like HTTP plumbing instead of a business scenario.
+How to fix: Hide requests behind a thin HTTP wrapper (base URL, timeouts, polling) and a CallsClient on top of it with business methods
+such as create_call, send_event, get_call and wait_for_status. The test receives the client from a fixture and calls only these methods.
 
 Problem 11: Validation logic written as bare asserts in the test
 What is wrong: Status codes and response fields are checked with inline assert statements directly in the test body.
-Why it matters: The same checks get copy-pasted across tests, failure messages are poor, and a contract change means editing every test instead of one place.
-How to fix: Move checks into a validation layer, for example a CallValidator with methods like validate_created(response) and validate_status(call_id, "COMPLETED"). The test calls the validator and stays a readable list of steps, while the validator owns the assertions and their messages.
+Why it matters: The same checks get copy-pasted across tests, failure messages are poor, and a contract change means editing every test
+instead of one place.
+How to fix: Move checks into a validation layer, for example a Validator with validate_status_code and validate_json_field, and
+CallsClient methods built on it such as validate_call_created, validate_call_status("COMPLETED") and validate_duplicate. The test calls
+these methods and stays a readable list of steps, while the validator owns the assertions and their messages.
 
-Problem 12: No description, tags or steps
-What is wrong: The test has no docstring, no markers and no named steps, only a function name.
-Why it matters: To understand what is covered you have to read the code line by line, you cannot select it in CI as smoke or regression, and the report does not show which step failed.
-How to fix: Add a short description of the scenario, pytest markers such as smoke and calls, and explicit steps (for example allure.step or a step helper that logs each action), so both the code and the report explain the test without reading its internals.
+Problem 12: No descriptive name or markers
+What is wrong: The test name test_call_completed does not say what action, condition and expected result it covers, and it has no markers.
+Why it matters: To understand what is covered you have to read the code line by line, and you cannot select it in CI as smoke or negative,
+or run it only against the mock or only against a real service.
+How to fix: Name tests by the pattern test_<action>_<condition>_<expected>,
+for example test_send_completion_event_valid_call_status_becomes_completed, and add pytest markers such as smoke or negative plus mock
+or live, so the name and the markers explain the test without reading its internals.

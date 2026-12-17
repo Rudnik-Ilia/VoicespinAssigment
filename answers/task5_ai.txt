@@ -6,7 +6,7 @@ Prompt:
 Suggest an automated test for a duplicate event scenario in a system based on a Message Queue. The API: POST /api/v1/calls/{id}/events with eventId;
 duplicate eventId must return 200 {"duplicate": true} and the event must be stored once.
 
-Main AI proposal:
+Main AI proposal (summary):
 The AI proposed an integration test matrix against a real database and broker (Docker Compose or Testcontainers): a sequential duplicate,
 a concurrent burst of 10 identical requests, direct redelivery of the raw message to the queue, and payload edge cases.
 It gave two pytest + httpx tests. Each sends an event, sends the same eventId again, expects 200 {"duplicate": true},
@@ -14,7 +14,8 @@ then sends a "sentinel" event to prove the queue was drained, and asserts the DB
 
 Problem 1: the test does not follow the API contract.
 The AI never creates the call; it uses a random call_id, while the contract sends events to an existing call created by POST /api/v1/calls.
-The payload uses types "call.started" and "call.ping" and has no durationSec, while the contract requires type CALL_COMPLETED and a positive durationSec.
+The payload uses types "call.started" and "call.ping" and has no durationSec,
+while the contract requires type CALL_COMPLETED and a positive durationSec.
 Against the real API the first request would get 400 or 404, so the test would fail before it ever reaches the duplicate check.
 It also accepts any of 200, 201 or 202 for a new event, while the contract says exactly 202, so a wrong status would go unnoticed.
 
