@@ -8,7 +8,7 @@ import pytest
 from business.calls_client import CallsClient
 from business.payloads import EventPayload
 
-pytestmark: list[pytest.MarkDecorator] = [pytest.mark.negative, pytest.mark.mock, pytest.mark.live]
+pytestmark: list[pytest.MarkDecorator] = [pytest.mark.negative]
 
 
 def test_create_call_duplicate_external_id_returns_conflict(calls_client: CallsClient, call_payload: dict[str, Any], created_call_id: str) -> None:

@@ -8,7 +8,7 @@ import pytest
 from business.calls_client import CallsClient
 from business.payloads import CallPayload, EventPayload
 
-pytestmark: list[pytest.MarkDecorator] = [pytest.mark.smoke, pytest.mark.mock, pytest.mark.live]
+pytestmark: list[pytest.MarkDecorator] = [pytest.mark.smoke]
 
 
 def test_create_call_valid_payload_returns_created(calls_client: CallsClient, random_id: Callable[..., str]) -> None:

@@ -4,7 +4,7 @@
 - [x] 2a. `answers/task2a_issues.txt` — ≥ 4 problems in legacy test
 - [x] 2b. `core/`, `business/`, root `conftest.py`, `tests/test_calls/` — happy path + polling + timeouts
 - [x] 2c. `tests/test_negative/` — 409, 400 durationSec, 404, duplicate event
-- [ ] 2d. Mock layer in `mock/` (responses) + `pytest -m mock` green, `pytest -m live` skips without BASE_URL
+- [x] 2d. Mock layer in `mock/` (responses) + `pytest -m mock` green, `pytest -m live` skips without BASE_URL
 - [ ] 1. `answers/task1_test_plan.md`
 - [ ] 3. `answers/task3.sql`, `task3_sql.md`, `task3_check.py` verified on sqlite
 - [ ] 4. `answers/task4_bug.md`
@@ -19,3 +19,4 @@
 - task2a: rewritten as plain text `answers/task2a_issues.txt` (Problem / What is wrong / Why it matters / How to fix); .md removed. No open issues.
 - task2b: core/ (ABC contracts, HttpClient+polling2, Validator) + business/ (CallsClient, fluent payloads) + root conftest per TEST_GUIDELINES (overrides SPEC flat layout); 2 smoke tests in tests/test_calls/; verified vs scratch responses fake (pass, poll timeout, non-JSON) and skip without BASE_URL. Open: mock-mode wiring is task 2d.
 - task2c: tests/test_negative/ — 409 duplicate externalId, 400 durationSec (0, -1), 404 unknown call, duplicate eventId → 200 duplicate=true; added CallsClient.validate_duplicate + folder conftest (call_payload, created_call_id). Verified vs scratch fake (pass) and a broken fake (each test fails with clear message). Open: exactly-once storage not observable via API (real service / SQL only); mock wiring is 2d.
+- task2d: mock/calls_api.py — stateful `responses` fake (400/409/404, duplicate event → 200, COMPLETED 0.5s after event via monotonic clock); calls_client fixture parametrized mock/live with per-param markers (module pytestmark keeps smoke/negative only). `-m mock` 7 passed offline, `-m live` 7 skipped; slow-mock check fails with clear poll message. Open: README "Mocked vs requires real service" is task 8.
