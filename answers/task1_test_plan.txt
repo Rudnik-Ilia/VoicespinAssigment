@@ -1,0 +1,46 @@
+Task 1 - Test plan for the Calls API
+
+Scope: the three endpoints in the contract (create call, get call, send completion event) and the async status change.
+Every scenario uses unique externalId, customerId and eventId values (uuid4), so tests can run in parallel and be rerun.
+Priorities follow risk: what breaks the main business flow or corrupts data is High, what only affects error handling is lower.
+
+Scenario 1: Call lifecycle, from create to COMPLETED (happy path with async status)
+What is tested: POST /api/v1/calls with a valid body, then GET the call, then POST a CALL_COMPLETED event with a positive durationSec,
+then poll GET /api/v1/calls/{id} until the status changes.
+Expected result: create returns 201 with a non-empty id and status CREATED. GET returns 200 with the same id and status CREATED.
+The event returns 202. Polling sees status COMPLETED within 3 seconds; the test fails with the last seen status if the deadline passes.
+Priority: High. This is the core business flow and the only scenario that covers the async path through the queue and the consumer.
+
+Scenario 2: Input validation returns 400
+What is tested: an event with durationSec equal to 0 and with a negative value, sent to an existing call.
+A create request with a required field missing (externalId or customerId) is a variant of the same check.
+Expected result: 400 for each invalid request. The call stays CREATED, which proves the invalid event was not processed.
+Priority: Medium. Bad input reaching the queue would store wrong durations and break reporting, but clients are expected to send valid data.
+
+Scenario 3: Duplicate externalId returns 409
+What is tested: create a call, then send POST /api/v1/calls again with the same externalId.
+Expected result: the first request returns 201, the second returns 409. GET on the first call still returns it unchanged.
+Priority: High. Clients retry create on network errors; without this check one real call becomes two records in the system.
+
+Scenario 4: Event idempotency by eventId
+What is tested: send the same CALL_COMPLETED event (same eventId) twice to the same call.
+Expected result: the first request returns 202, the second returns 200 with {"duplicate": true}. The call ends in status COMPLETED.
+The event is stored exactly once. The API cannot show this, so in a real environment it is checked in the database (Task 3, query Q1).
+Priority: High. A message queue delivers at least once, so duplicates will happen in production (see the logs in Task 4).
+A double-stored event corrupts durations, billing and statistics without any visible error.
+
+Scenario 5: Unknown call returns 404
+What is tested: GET /api/v1/calls/{id} with a random id that was never created.
+Sending an event to an unknown id is a variant; the contract does not define that response, so I assume 404 and would confirm it.
+Expected result: 404, and the response does not leak a stack trace or internal details.
+Priority: Low. It is simple error handling with little impact on data, and it is unlikely to break silently.
+
+Top 3 for CI first
+
+1. Scenario 1 (call lifecycle): if this fails, the product does not work at all, and it is the only test that covers the async path end to end.
+2. Scenario 4 (event idempotency): duplicate delivery is a normal MQ condition, and its damage to data is silent, so only a test will catch it.
+3. Scenario 3 (duplicate externalId 409): client retries are common and duplicate calls are hard to clean up later, so the check is cheap insurance.
+
+Assumptions
+The response for a duplicate event is checked on the body field "duplicate" only; the contract does not say what else the body contains.
+Exactly-once storage cannot be proved through the API, so against mocks scenario 4 checks only the HTTP contract.
