@@ -12,6 +12,7 @@ Your output is reviewed by a hiring panel: clean code, meaningful tests, indepen
 ## Before any work
 1. Read `SPEC.md` (source of truth) and `PROGRESS.md`.
 2. Take the first unchecked item in `PROGRESS.md`. Work on ONE task only.
+3. For any task that writes tests or framework code, read docs/TEST_GUIDELINES.md first.
 
 ## Workflow per task
 1. Plan briefly, then implement.

@@ -30,6 +30,7 @@ Request: `{"eventId": "event-777", "type": "CALL_COMPLETED", "durationSec": 65}`
 - If mocks are used: document which behaviors are mocked and which tests require a real service.
 
 ## 2. Global constraints
+- Test design and framework rules: see docs/TEST_GUIDELINES.md (mandatory, overrides defaults).
 - Python 3.11+, pytest, `requests` (or `httpx`). Mock: `responses` / `respx` / `pytest-httpserver` — pick one, keep it.
 - `BASE_URL` from env, default only for mock mode. No hardcoded hosts or ids.
 - Async status check = polling with timeout and interval. Never bare `time.sleep(N)` as a wait.
