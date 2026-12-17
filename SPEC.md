@@ -37,12 +37,12 @@ Request: `{"eventId": "event-777", "type": "CALL_COMPLETED", "durationSec": 65}`
 - Unique test data per run (`uuid4`) for `externalId` / `eventId`.
 - Every HTTP call: explicit request timeout; assert status code before parsing JSON.
 - Markers: `mock` (runs offline), `live` (needs real service; skipped when `BASE_URL` unset).
-- Text answers: English, short, structured (tables / bullets). Line length ≤ 150.
+- Text answers: plain .txt, English, natural human language, no markdown, no tables. Line length 150 max.
 
 ## 3. Tasks
 
 ### Task 1 — Test design (10 min)
-Input: API contract. Deliverable: `answers/task1_test_plan.md`.
+Input: API contract. Deliverable: `answers/task1_test_plan.txt`.
 DoD:
 - Exactly 5 scenarios; each: what is tested, expected result, priority (High/Medium/Low).
 - Covers: happy path + async status, validation 400, duplicate 409, event idempotency, 404.
@@ -82,7 +82,7 @@ DoD:
 Tables: `calls(id, status, created_at)`, `call_events(id, call_id, event_id, event_type, created_at)`.
 Sample `calls`: (101, COMPLETED), (102, COMPLETED), (103, CREATED).
 Sample `call_events`: (501, 101, ev-7, CALL_COMPLETED), (502, 101, ev-7, CALL_COMPLETED), (503, 103, ev-9, CALL_STARTED).
-Deliverables: `answers/task3.sql`, `answers/task3_sql.md`, optional `answers/task3_check.py` (sqlite verification).
+Deliverables: `answers/task3.sql`, `answers/task3_sql.txt`, optional `answers/task3_check.py` (sqlite verification).
 DoD:
 - Q1: duplicate events by `call_id + event_id` (`GROUP BY ... HAVING COUNT(*) > 1`). Expected: (101, ev-7, 2).
 - Q2: calls `COMPLETED` without `CALL_COMPLETED` event (`NOT EXISTS` / `LEFT JOIN ... IS NULL`). Expected: 102.
@@ -99,7 +99,7 @@ Logs:
 10:02:31.402 CONSUMER ev-7 inserted row=502
 10:02:32.040 API GET call=101 status=COMPLETED
 ```
-Deliverable: `answers/task4_bug.md`.
+Deliverable: `answers/task4_bug.txt`.
 Questions: 1) what is the fault; 2) two possible causes; 3) how to reproduce and test automatically;
 4) Jira-style bug: Title, Steps to Reproduce, Expected Result, Actual Result, Evidence.
 DoD:
@@ -111,12 +111,12 @@ DoD:
 - Repro: mock/fault-inject publisher timeout after delivery, or publish same message twice; assert one row via SQL Q1.
 
 ### Task 5 — Critical AI use (15 min) — HUMAN ONLY
-Agent must NOT write the content. Agent may only create `answers/task5_ai.md` with empty headings:
+Agent must NOT write the content. Agent may only create `answers/task5_ai.txt` with empty headings:
 Prompt / AI main proposal (verbatim) / 2 assumptions-limitations-problems found / ≥ 1 improvement made.
 Topic of the prompt: automated test for duplicate event delivery in an MQ-based system.
 
 ### Task 6 — CI/CD & performance (10 min)
-Deliverables: `answers/task6_ci.md`, `.github/workflows/tests.yml` (or `.gitlab-ci.yml`).
+Deliverables: `answers/task6_ci.txt`, `.github/workflows/tests.yml` (or `.gitlab-ci.yml`).
 DoD:
 - Run on every PR; test environment config (`BASE_URL`, secrets, mock vs live stage); report (JUnit XML / HTML artifact).
 - Load test 100 concurrent users: tool (Locust/k6), scenario (create → event → poll), ramp-up, duration.

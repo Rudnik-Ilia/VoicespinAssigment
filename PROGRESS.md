@@ -5,11 +5,11 @@
 - [x] 2b. `core/`, `business/`, root `conftest.py`, `tests/test_calls/` — happy path + polling + timeouts
 - [x] 2c. `tests/test_negative/` — 409, 400 durationSec, 404, duplicate event
 - [x] 2d. Mock layer in `mock/` (responses) + `pytest -m mock` green, `pytest -m live` skips without BASE_URL
-- [ ] 1. `answers/task1_test_plan.md`
-- [ ] 3. `answers/task3.sql`, `task3_sql.md`, `task3_check.py` verified on sqlite
-- [ ] 4. `answers/task4_bug.md`
-- [ ] 6. `answers/task6_ci.md` + CI workflow file
-- [ ] 5. (HUMAN) `answers/task5_ai.md` — agent creates headings only
+- [ ] 1. `answers/task1_test_plan.txt`
+- [ ] 3. `answers/task3.sql`, `task3_sql.txt`, `task3_check.py` verified on sqlite
+- [ ] 4. `answers/task4_bug.txt`
+- [ ] 6. `answers/task6_ci.txt` + CI workflow file
+- [ ] 5. (HUMAN) `answers/task5_ai.txt` — agent creates headings only
 - [ ] 7. Review against SPEC (reviewer subagent), fix gaps
 - [ ] 8. `README.md`: run instructions, assumptions, limitations, mocked vs real service
 
